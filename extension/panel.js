@@ -14,6 +14,7 @@ let step = 0;
 let connected = false;
 let recording;
 let approvedTabId;
+let previewUntil = 0;
 const toolbarTabId = Number(new URLSearchParams(location.search).get('tab'));
 class ConnectionError extends Error {}
 
@@ -34,6 +35,7 @@ function render() {
   byId('next').hidden = auto;
   byId('back').disabled = step === 0;
   byId('next').disabled = step === guide.steps.length - 1;
+  byId('form-shortcuts').hidden = complete || step < 5;
   byId('steps').replaceChildren(...guide.steps.map((entry, index) => {
     const row = document.createElement('li');
     row.textContent = entry.label;
@@ -46,6 +48,7 @@ function render() {
 function start(id) {
   run += 1;
   complete = false;
+  previewUntil = 0;
   guideId = id;
   guide = guideFor(id);
   step = 0;
@@ -202,6 +205,10 @@ async function startAuto() {
     const tabId = await currentTab();
     while (token === run) {
       if (await currentTab() !== tabId) throw new Error('Tab changed');
+      if (Date.now() < previewUntil) {
+        await delay(700);
+        continue;
+      }
       const current = await page(tabId, id, 'read');
       if (token !== run) return;
       if (current === 5 || current === 6) sawMatchingForm = true;
@@ -294,12 +301,30 @@ byId('point').onclick = async () => {
     } else if (selectedStep === 1 && actualStep >= 2 && actualStep < 7) {
       navigationStatus('Sales & Purchase is already open. In Manual mode, go to the next step or switch to Auto to sync with this screen.');
     } else {
-      navigationStatus('This control is missing or ambiguous on the current screen. Check the previous step or switch to Auto to sync with this screen.');
+      navigationStatus(selectedStep >= 5
+        ? 'Use Show item entry or Show Save Draft to locate the form controls directly.'
+        : 'This control is missing or ambiguous on the current screen. Check the previous step.');
     }
   } catch {
     navigationStatus('Open the toolbar popup again on the current TranZact tab to grant access.');
   }
 };
+
+for (const [id, index, label] of [
+  ['show-item', 5, 'Add item manually'],
+  ['show-save', 6, 'Save Draft'],
+]) {
+  byId(id).onclick = async () => {
+    previewUntil = Date.now() + 7000;
+    try {
+      const found = await page(await currentTab(), guideId, id, index);
+      navigationStatus(found ? label + ' is highlighted on the TranZact form.' :
+        'TranZact is not displaying ' + label + ' on the matching create form.');
+    } catch {
+      navigationStatus('Reconnect the TranZact tab and try again.');
+    }
+  };
+}
 
 byId('speak').onclick = () => {
   const locale = byId('locale').value;

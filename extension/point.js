@@ -103,35 +103,42 @@ export function inspectPage(guide, command, index) {
   }
   let current = -1;
   let itemTarget;
+  let addItem;
+  let saveDraft;
   const text = document.body.innerText;
   if (path === '/v3/documents/view_document/' && query.get('doc_type') === (sale ? '4' : '1')
     && new RegExp('\\b' + (sale ? 'OC' : 'PO') + '[- ]?\\d+\\s+(?:Training\\s+)?Draft\\b', 'i').test(text)) {
     current = 7;
   } else if (path === '/v3/documents/create/' && query.get('doc_type') === kind) {
     current = 5;
-    const addItem = control(labels[5]);
+    addItem = control(labels[5]);
+    saveDraft = control(labels[6]);
     const addSelected = control('Add all above items');
     const items = document.getElementById('doc-create-items') ||
       document.querySelector('[data-testid="doc-create-items"]') || addItem?.closest('section') || document;
-    const scope = addSelected?.closest('[role=dialog],.p-dialog') || items;
     if (addSelected) {
       itemTarget = addSelected;
     } else {
-      for (const table of scope.querySelectorAll('table')) {
-        const cells = [...table.querySelectorAll('thead tr')].flatMap((row) => [...row.cells]);
-        const qty = cells.find((cell) => {
-          const names = [cell.getAttribute('aria-label'), cell.innerText, cell.textContent,
-            ...[...cell.querySelectorAll('span,div')].map((child) => child.textContent)];
-          return names.some((name) => /^(qty|quantity)(?:\s*[*↻⟳])*$/.test(normalize(name)));
-        });
-        if (!qty) continue;
-        const fields = [...table.querySelectorAll('tbody tr')].map((row) =>
-          row.cells[qty.cellIndex]?.querySelector('input, [role=spinbutton]')).filter((field) => field && visible(field));
-        if (!fields.length) continue;
-        itemTarget = fields.find((field) => !(Number(String(field.value ?? field.getAttribute('aria-valuenow') ?? '').replace(/,/g, '')) > 0));
-        if (!itemTarget && control('Save Draft')) current = 6;
-        break;
-      }
+      const quantityLabel = (value) => /^(qty|quantity)(?:\s*[*↻⟳])*$/.test(normalize(value));
+      const header = [...items.querySelectorAll('thead th, [role=columnheader]')].find((cell) =>
+        [cell.getAttribute('aria-label'), cell.innerText, cell.textContent,
+          ...[...cell.querySelectorAll('span,div')].map((child) => child.textContent)].some(quantityLabel));
+      const ariaIndex = Number(header?.getAttribute('aria-colindex'));
+      const column = ariaIndex > 0 ? ariaIndex - 1 : header?.cellIndex ??
+        (header ? [...header.parentElement.children].indexOf(header) : -1);
+      const rows = [...items.querySelectorAll('tbody tr, [role=row]')];
+      const fields = rows.map((row) => {
+        const explicit = [...row.querySelectorAll('input, [role=spinbutton]')].find((input) =>
+          [input.getAttribute('aria-label'), input.getAttribute('placeholder')].some(quantityLabel));
+        if (explicit) return explicit;
+        if (column < 0) return null;
+        const cells = row.cells || row.querySelectorAll('[role=cell], [role=gridcell]');
+        const cell = [...cells].find((entry) => Number(entry.getAttribute('aria-colindex')) === column + 1) || cells[column];
+        return cell?.querySelector('input, [role=spinbutton]');
+      }).filter((field) => field && visible(field));
+      itemTarget = fields.find((field) =>
+        !(Number(String(field.value ?? field.getAttribute('aria-valuenow') ?? '').replace(/,/g, '')) > 0));
+      if (fields.length && !itemTarget && saveDraft) current = 6;
     }
   } else if (path === '/v3/documents/' && text.includes('Please Add/Select ' + party)) {
     current = 4;
@@ -155,9 +162,11 @@ export function inspectPage(guide, command, index) {
 
   // A queued navigation must still match the live state and a known, non-writing step.
   if (command === 'click' && (index !== current || index < 0 || index > 3)) return false;
-  const target = index === 1 ? salesModuleLink() :
-    index === 3 ? documentChoice() : (index === 5 && itemTarget) || control(labels[index]);
-  if (!target || target.closest(':disabled,[aria-disabled=true],[inert]')) return false;
+  const target = command === 'show-item' ? addItem :
+    command === 'show-save' ? saveDraft :
+      index === 1 ? salesModuleLink() : index === 3 ? documentChoice() :
+        index === 5 ? itemTarget || addItem : index === 6 ? saveDraft : control(labels[index]);
+  if (!target || target.closest('[inert]')) return false;
   if (command === 'click') return clickControl(target);
 
   const auto = command === 'preview' || command === 'track';
