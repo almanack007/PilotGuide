@@ -15,6 +15,7 @@ let connected = false;
 let recording;
 let approvedTabId;
 let previewUntil = 0;
+let reviewDraft = false;
 const toolbarTabId = Number(new URLSearchParams(location.search).get('tab'));
 class ConnectionError extends Error {}
 
@@ -49,6 +50,7 @@ function start(id) {
   run += 1;
   complete = false;
   previewUntil = 0;
+  reviewDraft = false;
   guideId = id;
   guide = guideFor(id);
   step = 0;
@@ -209,7 +211,9 @@ async function startAuto() {
         await delay(700);
         continue;
       }
-      const current = await page(tabId, id, 'read');
+      const detected = await page(tabId, id, 'read');
+      if (detected !== 5 && detected !== 6) reviewDraft = false;
+      const current = detected === 5 && reviewDraft ? 6 : detected;
       if (token !== run) return;
       if (current === 5 || current === 6) sawMatchingForm = true;
       if (current === 7 && sawMatchingForm) {
@@ -320,8 +324,16 @@ for (const [id, index, label] of [
     previewUntil = Date.now() + 7000;
     try {
       const found = await page(await currentTab(), guideId, id, index);
-      navigationStatus(found ? label + ' is highlighted on the TranZact form.' :
-        'TranZact is not displaying ' + label + ' on the matching create form.');
+      if (found) {
+        reviewDraft = index === 6;
+        step = index;
+        render();
+      }
+      navigationStatus(found
+        ? index === 6 ? 'Save Draft is in the bottom action bar. Check every item has a positive quantity before saving.'
+          : 'Add item manually is below the Items grid.'
+        : 'PilotGuide could not locate ' + label + ' on this form. ' +
+          (index === 6 ? 'Look in the bottom-right action bar.' : 'Look directly below the Items grid, above Extra charges.'));
     } catch {
       navigationStatus('Reconnect the TranZact tab and try again.');
     }

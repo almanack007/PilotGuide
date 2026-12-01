@@ -62,6 +62,30 @@ export function inspectPage(guide, command, index) {
     return links.length > 0 || clickControl(control('ALL MODULES'));
   }
 
+  function formButtons(label, root = document) {
+    const key = normalize(label);
+    return [...root.querySelectorAll('button,[role=button],a')].filter((button) =>
+      visible(button) && !button.closest('[aria-hidden=true],[inert]') &&
+      [button.getAttribute('aria-label'), button.innerText, button.textContent,
+        ...[...button.querySelectorAll('span,div')].filter((child) => !child.children.length)
+          .map((child) => child.textContent)].some((name) => normalize(name) === key));
+  }
+
+  function draftFooterButton() {
+    const drafts = formButtons('Save Draft');
+    const send = new Set(formButtons('Save and Send'));
+    const footerDrafts = drafts.filter((draft) => {
+      let parent = draft.parentElement;
+      // Save Draft and Save and Send are neighbors in the document action bar.
+      for (let level = 0; parent && parent !== document.body && level < 4; level += 1, parent = parent.parentElement) {
+        if ([...send].some((button) => parent.contains(button))) return true;
+      }
+      return false;
+    });
+    const matching = footerDrafts.length ? footerDrafts : drafts;
+    return matching.length === 1 ? matching[0] : null;
+  }
+
   const sale = guide === 'sales';
   const title = sale ? 'Order Confirmation' : 'Purchase Order';
   const party = sale ? 'Buyer' : 'Supplier';
@@ -125,11 +149,13 @@ export function inspectPage(guide, command, index) {
     current = 7;
   } else if (path === '/v3/documents/create/' && query.get('doc_type') === kind) {
     current = 5;
-    addItem = control(labels[5]);
-    saveDraft = control(labels[6]);
+    const itemSection = document.querySelector('#doc-create-items,[data-testid="doc-create-items"]');
+    const sectionButtons = itemSection ? formButtons(labels[5], itemSection) : [];
+    const itemButtons = sectionButtons.length ? sectionButtons : formButtons(labels[5]);
+    addItem = itemButtons.length === 1 ? itemButtons[0] : null;
+    saveDraft = draftFooterButton();
     const addSelected = control('Add all above items');
-    const items = document.getElementById('doc-create-items') ||
-      document.querySelector('[data-testid="doc-create-items"]') || addItem?.closest('section') || document;
+    const items = itemSection || addItem?.closest('section') || document;
     if (addSelected) {
       itemTarget = addSelected;
     } else {
@@ -191,7 +217,14 @@ export function inspectPage(guide, command, index) {
     return true;
   }
   previousMarker?.remove();
-  target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const itemEntry = target === addItem;
+  const footer = target === saveDraft;
+  const bounds = target.getBoundingClientRect();
+  const inView = bounds.top >= 0 && bounds.left >= 0 &&
+    bounds.bottom <= window.innerHeight && bounds.right <= window.innerWidth;
+  if (!inView || itemEntry) {
+    target.scrollIntoView({ block: itemEntry ? 'center' : 'nearest', inline: 'nearest' });
+  }
   const marker = document.createElement('div');
   marker.id = markerId;
   marker.dataset.step = String(index);
@@ -200,8 +233,8 @@ export function inspectPage(guide, command, index) {
   marker.setAttribute('aria-hidden', 'true');
   Object.assign(marker.style, { position: 'fixed', zIndex: '2147483647', pointerEvents: 'none', border: '3px solid #00a679', borderRadius: '7px', boxShadow: '0 0 0 3px white', boxSizing: 'border-box', background: '#00a67922' });
   const cursor = document.createElement('span');
-  cursor.textContent = '➤';
-  Object.assign(cursor.style, { position: 'absolute', right: '-18px', top: '-18px', color: '#00795c', background: 'white', borderRadius: '50%', font: 'bold 22px system-ui', padding: '0 4px', transform: 'rotate(145deg)' });
+  cursor.textContent = footer ? '↓' : '➤';
+  Object.assign(cursor.style, { position: 'absolute', right: '-18px', top: '-18px', color: '#00795c', background: 'white', borderRadius: '50%', font: 'bold 22px system-ui', padding: '0 4px', transform: footer ? 'none' : 'rotate(145deg)' });
   marker.append(cursor);
   document.documentElement.append(marker);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
