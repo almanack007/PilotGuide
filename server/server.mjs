@@ -101,7 +101,14 @@ const server = createServer(async (request, response) => {
       return response.end(asset);
     }
     if (request.method === 'GET' && url.pathname === '/download') {
-      const archive = await readFile(packageUrl);
+      const archive = await readFile(packageUrl).catch((error) => {
+        if (error.code !== 'ENOENT') throw error;
+        return null;
+      });
+      if (!archive) {
+        response.writeHead(302, { Location: 'https://github.com/almanack007/PilotGuide/archive/refs/heads/main.zip' });
+        return response.end();
+      }
       response.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="PilotGuide-Chrome-0.3.0.zip"' });
       return response.end(archive);
     }
