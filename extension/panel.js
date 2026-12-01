@@ -28,7 +28,8 @@ function render() {
   byId('title').textContent = guide.title;
   const instruction = guide.steps[step][byId('locale').value.split('-')[0]];
   byId('step').textContent = `${step + 1} of ${guide.steps.length} · ${instruction}`;
-  const auto = byId('mode').value === 'auto';
+  const auto = byId('mode').checked;
+  byId('mode-state').textContent = auto ? 'Auto' : 'Manual';
   byId('back').hidden = auto;
   byId('next').hidden = auto;
   byId('back').disabled = step === 0;
@@ -51,7 +52,7 @@ function start(id) {
   render();
   status('');
   navigationStatus('');
-  if (byId('mode').value === 'auto') startAuto();
+  if (byId('mode').checked) startAuto();
 }
 
 document.querySelectorAll('[data-guide]').forEach((button) => {
@@ -222,7 +223,7 @@ async function startAuto() {
           render();
           navigationStatus(current < 4 ? 'Following the TranZact navigation…' : [
             'Choose the buyer or supplier to continue.',
-            'Add items and check that every quantity is greater than zero. Choose Save Draft when ready.',
+            'Add an item with a quantity greater than zero. Remove any unused rows before continuing.',
             'Review the document and choose Save Draft to complete the guide.',
           ][current - 4]);
         }
@@ -268,7 +269,7 @@ async function startAuto() {
 byId('mode').onchange = async () => {
   if (!guide) return;
   render();
-  if (byId('mode').value === 'auto') {
+  if (byId('mode').checked) {
     if (!complete) startAuto();
     return;
   }

@@ -107,18 +107,31 @@ export function inspectPage(guide, command, index) {
   if (path === '/v3/documents/view_document/' && query.get('doc_type') === (sale ? '4' : '1')
     && new RegExp('\\b' + (sale ? 'OC' : 'PO') + '[- ]?\\d+\\s+(?:Training\\s+)?Draft\\b', 'i').test(text)) {
     current = 7;
-  } else if (path === '/v3/documents/create/' && query.get('doc_type') === kind && control('Save Draft')) {
+  } else if (path === '/v3/documents/create/' && query.get('doc_type') === kind) {
     current = 5;
-    const items = document.getElementById('doc-create-items') || document.querySelector('[data-testid="doc-create-items"]') || control(labels[5])?.closest('section') || document;
-    for (const table of items.querySelectorAll('table')) {
-      const columns = [...table.querySelectorAll('thead tr')].flatMap((row) => [...row.cells]);
-      const qty = columns.find((column) => /^(qty|quantity)$/i.test(normalize(column.textContent)));
-      if (!qty) continue;
-      const fields = [...table.querySelectorAll('tbody tr')].map((row) => row.cells[qty.cellIndex]?.querySelector('input')).filter((input) => input && visible(input));
-      if (!fields.length) continue;
-      itemTarget = fields.find((input) => !(Number(input.value.replace(/,/g, '')) > 0));
-      current = itemTarget ? 5 : 6;
-      break;
+    const addItem = control(labels[5]);
+    const addSelected = control('Add all above items');
+    const items = document.getElementById('doc-create-items') ||
+      document.querySelector('[data-testid="doc-create-items"]') || addItem?.closest('section') || document;
+    const scope = addSelected?.closest('[role=dialog],.p-dialog') || items;
+    if (addSelected) {
+      itemTarget = addSelected;
+    } else {
+      for (const table of scope.querySelectorAll('table')) {
+        const cells = [...table.querySelectorAll('thead tr')].flatMap((row) => [...row.cells]);
+        const qty = cells.find((cell) => {
+          const names = [cell.getAttribute('aria-label'), cell.innerText, cell.textContent,
+            ...[...cell.querySelectorAll('span,div')].map((child) => child.textContent)];
+          return names.some((name) => /^(qty|quantity)(?:\s*[*↻⟳])*$/.test(normalize(name)));
+        });
+        if (!qty) continue;
+        const fields = [...table.querySelectorAll('tbody tr')].map((row) =>
+          row.cells[qty.cellIndex]?.querySelector('input, [role=spinbutton]')).filter((field) => field && visible(field));
+        if (!fields.length) continue;
+        itemTarget = fields.find((field) => !(Number(String(field.value ?? field.getAttribute('aria-valuenow') ?? '').replace(/,/g, '')) > 0));
+        if (!itemTarget && control('Save Draft')) current = 6;
+        break;
+      }
     }
   } else if (path === '/v3/documents/' && text.includes('Please Add/Select ' + party)) {
     current = 4;
