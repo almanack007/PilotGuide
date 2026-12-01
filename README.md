@@ -12,7 +12,7 @@ PilotGuide is a Chrome toolbar extension and web setup hub. It browses available
 1. Download this repository as a ZIP and extract it.
 2. In desktop Chrome, open `chrome://extensions`, enable Developer mode and choose **Load unpacked**.
 3. Select the extracted repository's **extension** folder. Chrome requests access to the TranZact app host so PilotGuide can follow the active screen across TranZact tabs.
-4. Open TranZact and choose **PilotGuide → Open guide**. Start a guide in an approved test company. Auto handles navigation and pauses for document choices and saving.
+4. Sign in on TranZact, choose **PilotGuide → Open guide**, then approve access with **Connect this tab**. PilotGuide uses the existing signed-in Chrome tab and asks to reconnect if you switch tabs. Start a guide in an approved test company. Auto handles navigation and pauses for document choices and saving.
 
 Customer distribution should use the Chrome Web Store. A GitHub ZIP is for internal unpacked testing.
 

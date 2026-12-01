@@ -13,7 +13,7 @@ const permittedOrigin = /^[a-p]{32}$/.test(PILOTGUIDE_EXTENSION_ID ?? '')
   ? 'chrome-extension://' + PILOTGUIDE_EXTENSION_ID : null;
 const routing = Boolean(permittedOrigin && OPENAI_API_KEY && OPENAI_MODEL);
 const transcription = Boolean(permittedOrigin && DEEPGRAM_API_KEY);
-const packageUrl = new URL('../PilotGuide-Chrome-0.3.1.zip', import.meta.url);
+const packageUrl = new URL('../PilotGuide-Chrome-0.3.2.zip', import.meta.url);
 
 function json(response, status, value) {
   response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
@@ -107,7 +107,7 @@ const server = createServer(async (request, response) => {
         response.writeHead(302, { Location: 'https://github.com/almanack007/PilotGuide/archive/refs/heads/main.zip' });
         return response.end();
       }
-      response.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="PilotGuide-Chrome-0.3.1.zip"' });
+      response.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="PilotGuide-Chrome-0.3.2.zip"' });
       return response.end(archive);
     }
     if (request.method === 'GET' && url.pathname === '/health') {

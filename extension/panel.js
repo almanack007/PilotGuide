@@ -13,6 +13,7 @@ let complete = false;
 let step = 0;
 let connected = false;
 let recording;
+let approvedTabId;
 
 async function request(path, options) {
   const response = await fetch(host + path, { ...options, signal: AbortSignal.timeout(25000) });
@@ -77,11 +78,57 @@ byId('next').onclick = () => { step += 1; render(); };
 byId('locale').onchange = render;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function currentTab() {
+async function activeTranZactTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url?.startsWith('https://app.letstranzact.com/v3/')) throw new Error('Open TranZact');
+  if (!tab?.url?.startsWith('https://app.letstranzact.com/v3/')) {
+    throw new Error('Open TranZact in the active Chrome tab.');
+  }
+  if (/^\/v3\/(login|logout)(?:\/|$)/.test(new URL(tab.url).pathname)) {
+    throw new Error('Sign in on TranZact, then connect PilotGuide.');
+  }
+  return tab;
+}
+
+async function currentTab() {
+  const tab = await activeTranZactTab();
+  if (tab.id !== approvedTabId) throw new Error('Approve this TranZact tab in PilotGuide.');
   return tab.id;
 }
+
+byId('connect-tab').onclick = async () => {
+  ++run;
+  approvedTabId = undefined;
+  byId('connected-tools').hidden = true;
+  const button = byId('connect-tab');
+  const message = byId('connection-status');
+  button.disabled = true;
+  try {
+    const tab = await activeTranZactTab();
+    if (!await page(tab.id, 'purchase', 'probe')) {
+      message.textContent = 'Open a signed-in TranZact page and try again.';
+      return;
+    }
+    if ((await activeTranZactTab()).id !== tab.id) return;
+    approvedTabId = tab.id;
+    byId('connected-tools').hidden = false;
+    button.textContent = 'Reconnect active tab';
+    message.textContent = 'Connected to this TranZact tab.';
+    if (guide) start(guideId);
+  } catch (error) {
+    message.textContent = /^(Open TranZact|Sign in)/.test(error.message)
+      ? error.message : 'Chrome did not grant site access. Check PilotGuide’s Site access for app.letstranzact.com.';
+  } finally {
+    button.disabled = false;
+  }
+};
+
+chrome.tabs.onActivated.addListener(() => {
+  ++run;
+  if (approvedTabId === undefined) return;
+  approvedTabId = undefined;
+  byId('connected-tools').hidden = true;
+  byId('connection-status').textContent = 'The active tab changed. Connect again to continue.';
+});
 
 async function page(tabId, id, command, index) {
   const [{ result }] = await chrome.scripting.executeScript({
@@ -170,7 +217,7 @@ async function startAuto() {
           if (await currentTab() !== tabId) throw new Error('Tab changed');
           if (token !== run) return;
           let clicked = found && await page(tabId, id, 'click', current);
-          if (!clicked && current === 1 && token === run) clicked = await page(tabId, id, 'open-module', current);
+          if (!clicked && (current === 0 || current === 1) && token === run) clicked = await page(tabId, id, 'open-module', current);
           if (!clicked) {
             if (token === run) navigationStatus('PG-NAV-02 · PilotGuide could not click ' + guide.steps[current].label + '. Click that control in TranZact to continue.');
           } else if (token === run) {
@@ -179,7 +226,7 @@ async function startAuto() {
           }
         } else if (clickedAt && Date.now() - clickedAt > 2400) {
           clickedAt = 0;
-          if (current === 1 && await page(tabId, id, 'open-module', current)) {
+          if ((current === 0 || current === 1) && await page(tabId, id, 'open-module', current)) {
             navigationStatus('Opening the Sales & Purchase list…');
             await delay(700);
             continue;
@@ -197,7 +244,7 @@ async function startAuto() {
       await delay(700);
     }
   } catch {
-    if (token === run) navigationStatus('PG-NAV-04 · Auto paused. Open PilotGuide from the toolbar on the current TranZact tab to resume.');
+    if (token === run) navigationStatus('PG-NAV-04 · Auto paused. Check this tab’s connection or reconnect to resume.');
   }
 }
 

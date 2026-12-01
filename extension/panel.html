@@ -1,6 +1,13 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PilotGuide</title><link rel="stylesheet" href="ui.css">
 <body>
 <header><h1>PilotGuide</h1><p>TranZact sandbox preview</p></header>
+<section aria-labelledby="connection-title">
+<h2 id="connection-title">Connect to your TranZact tab</h2>
+<p>Sign in on TranZact if prompted. Connect to let PilotGuide read screen labels and follow approved navigation on this tab.</p>
+<button id="connect-tab" type="button">Connect this tab</button>
+<p id="connection-status" role="status">Waiting for your approval.</p>
+</section>
+<div id="connected-tools" hidden>
 <form id="ask">
 <label for="question">What would you like to do?</label>
 <input id="question" maxlength="300" placeholder="How do I create a purchase order?" required>
@@ -22,4 +29,5 @@
 <div class="actions"><label>Speech <select id="locale"><option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="mr-IN">Marathi</option></select></label><button class="secondary" id="speak">Read step</button></div></section>
 <p id="status" role="status"></p>
 <details><summary>Optional AI and microphone</summary><p>Connect the local PilotGuide service to send unmatched questions to OpenAI and transcribe short recordings using Deepgram.</p><button class="secondary" id="connect">Connect local service</button></details>
+</div>
 <script type="module" src="panel.js"></script></body></html>

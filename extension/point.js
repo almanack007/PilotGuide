@@ -1,5 +1,9 @@
 export function inspectPage(guide, command, index) {
   const markerId = 'pilotguide-pointer';
+  if (command === 'probe') {
+    return location.origin === 'https://app.letstranzact.com' && location.pathname.startsWith('/v3/') &&
+      !/^\/v3\/(?:login|logout)(?:\/|$)/.test(location.pathname) && Boolean(document.body);
+  }
   if (command === 'clear') {
     document.getElementById(markerId)?.remove();
     return null;
@@ -131,11 +135,11 @@ export function inspectPage(guide, command, index) {
   }
   if (command === 'read') return current === 7 && query.get('created') !== '1' && !text.includes('Draft saved successfully') ? 8 : current;
 
-  // Only fall back to the known module route while its drawer entry is still detected.
+  // Only recover from a recognized navigation state. TranZact enforces access to the route.
   if (command === 'open-module') {
-    if (current !== 1) return false;
-    const link = salesModuleLink();
-    if (!link || link.closest(':disabled,[aria-disabled=true],[inert]')) return false;
+    if (index !== current || (current !== 0 && current !== 1)) return false;
+    const entry = current === 1 ? salesModuleLink() : control('ALL MODULES');
+    if (!entry || entry.closest(':disabled,[aria-disabled=true],[inert]')) return false;
     location.assign('/v3/documents/');
     return true;
   }
