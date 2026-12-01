@@ -1,9 +1,5 @@
 export function inspectPage(guide, command, index) {
   const markerId = 'pilotguide-pointer';
-  if (command === 'probe') {
-    return location.origin === 'https://app.letstranzact.com' && location.pathname.startsWith('/v3/') &&
-      !/^\/v3\/(?:login|logout)(?:\/|$)/.test(location.pathname) && Boolean(document.body);
-  }
   if (command === 'clear') {
     document.getElementById(markerId)?.remove();
     return null;

@@ -14,6 +14,8 @@ let step = 0;
 let connected = false;
 let recording;
 let approvedTabId;
+const toolbarTabId = Number(new URLSearchParams(location.search).get('tab'));
+class ConnectionError extends Error {}
 
 async function request(path, options) {
   const response = await fetch(host + path, { ...options, signal: AbortSignal.timeout(25000) });
@@ -79,12 +81,16 @@ byId('locale').onchange = render;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function activeTranZactTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url?.startsWith('https://app.letstranzact.com/v3/')) {
-    throw new Error('Open TranZact in the active Chrome tab.');
+  if (!Number.isInteger(toolbarTabId) || toolbarTabId <= 0) {
+    throw new ConnectionError('Open PilotGuide from the toolbar on the TranZact tab.');
+  }
+  const tab = await chrome.tabs.get(toolbarTabId).catch(() => null);
+  if (!tab?.active) throw new ConnectionError('Return to the TranZact tab you opened PilotGuide from.');
+  if (!tab.url?.startsWith('https://app.letstranzact.com/v3/')) {
+    throw new ConnectionError('Open TranZact in the active Chrome tab.');
   }
   if (/^\/v3\/(login|logout)(?:\/|$)/.test(new URL(tab.url).pathname)) {
-    throw new Error('Sign in on TranZact, then connect PilotGuide.');
+    throw new ConnectionError('Sign in on TranZact, then connect PilotGuide.');
   }
   return tab;
 }
@@ -104,7 +110,13 @@ byId('connect-tab').onclick = async () => {
   button.disabled = true;
   try {
     const tab = await activeTranZactTab();
-    if (!await page(tab.id, 'purchase', 'probe')) {
+    const [{ result }] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: () => location.origin === 'https://app.letstranzact.com' &&
+        location.pathname.startsWith('/v3/') &&
+        !/^\/v3\/(login|logout)(?:\/|$)/.test(location.pathname) && Boolean(document.body),
+    });
+    if (!result) {
       message.textContent = 'Open a signed-in TranZact page and try again.';
       return;
     }
@@ -115,14 +127,19 @@ byId('connect-tab').onclick = async () => {
     message.textContent = 'Connected to this TranZact tab.';
     if (guide) start(guideId);
   } catch (error) {
-    message.textContent = /^(Open TranZact|Sign in)/.test(error.message)
-      ? error.message : 'Chrome did not grant site access. Check PilotGuide’s Site access for app.letstranzact.com.';
+    const detail = String(error?.message || error)
+      .replace(/https?:\/\/[^\s"']+/g, '[page URL]').slice(0, 200);
+    message.textContent = error instanceof ConnectionError ? error.message :
+      /cannot access|host permission|permission denied|not allowed/i.test(detail)
+        ? 'PG-CONNECT-01 · Chrome blocked access to this page. ' + detail
+        : 'PG-CONNECT-02 · PilotGuide could not inspect the tab. ' + detail;
   } finally {
     button.disabled = false;
   }
 };
 
-chrome.tabs.onActivated.addListener(() => {
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  if (tabId === toolbarTabId) return;
   ++run;
   if (approvedTabId === undefined) return;
   approvedTabId = undefined;
@@ -130,7 +147,7 @@ chrome.tabs.onActivated.addListener(() => {
   byId('connection-status').textContent = 'The active tab changed. Connect again to continue.';
 });
 
-async function page(tabId, id, command, index) {
+async function page(tabId, id, command, index = null) {
   const [{ result }] = await chrome.scripting.executeScript({
     target: { tabId }, func: inspectPage, args: [id, command, index],
   });
