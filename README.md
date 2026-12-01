@@ -22,11 +22,11 @@ With Node.js 20 or later, run `node server/server.mjs` and open `http://127.0.0.
 
 ## Configure AI and voice
 
-Copy `server/.env.example` to a private local environment file. Set the Chrome extension ID, Azure resource endpoint, Azure model deployment name and key, and Deepgram key. Start with `node --env-file=server/.env server/server.mjs`, then choose **Connect local service** in the extension.
+Copy `server/.env.example` to a private local environment file. Set the Chrome extension ID, OpenAI project API key and Deepgram key. The default model is `gpt-4.1-mini`. Set `OPENAI_MODEL` to override it. Start with `node --env-file=server/.env server/server.mjs`, then choose **Connect local service** in the extension.
 
-- Known requests use local matching and screen rules with zero model calls. For an unmatched question, Azure receives the question and a small allowlist of workflow intents. Requests use `store: false` and cap generated output at 64 tokens.
+- Known requests use local matching and screen rules with zero model calls. For an unmatched question, OpenAI receives the question and a small allowlist of workflow intents. Requests use `store: false` and cap generated output at 64 tokens.
 - Deepgram transcribes up to 15 seconds of opt-in audio in English, Hindi or Marathi. The user reviews the transcript before asking. Spoken replies use a local browser voice when available.
 - PilotGuide has no user database, transcript history or audio archive. The app doesn't send screenshots, account details or form values to the model. Questions and recordings sent to providers are subject to provider settings and terms.
 - Keys stay on the local service or in a deployment secret manager. A shared HTTPS service requires authentication and rate limits before customer use.
 
-[Azure OpenAI endpoints](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/endpoints) · [Deepgram language support](https://developers.deepgram.com/docs/models-languages-overview)
+[OpenAI API authentication](https://developers.openai.com/api/reference/overview/) · [Deepgram language support](https://developers.deepgram.com/docs/models-languages-overview)

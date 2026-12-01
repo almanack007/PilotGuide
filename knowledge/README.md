@@ -16,7 +16,7 @@ Use this repository for approved, reusable training steps. Keep customer recordi
 
 The first four steps are navigation. The user selects parties, enters business values and saves. Test each locator and fallback in the current TranZact UI. Sample document numbers and company-specific configuration do not belong in the shared rules.
 
-The [runtime catalog](../extension/knowledge/catalog.mjs) supplies short intent descriptions to the extension and Azure router. The [screen rules](../extension/point.js) resolve local TranZact controls and read page progression. The model returns a supported workflow ID or an unsupported result. It has no browser tools and cannot invent a clickable target.
+The [runtime catalog](../extension/knowledge/catalog.mjs) supplies short intent descriptions to the extension and OpenAI router. The [screen rules](../extension/point.js) resolve local TranZact controls and read page progression. The model returns a supported workflow ID or an unsupported result. It has no browser tools and cannot invent a clickable target.
 
 ## Adding a workflow
 
