@@ -300,6 +300,8 @@ byId('point').onclick = async () => {
       navigationStatus('Open All Modules first. Then click Show me again to locate Sales & Purchase.');
     } else if (selectedStep === 1 && actualStep >= 2 && actualStep < 7) {
       navigationStatus('Sales & Purchase is already open. In Manual mode, go to the next step or switch to Auto to sync with this screen.');
+    } else if (selectedStep === 2 && actualStep === 2) {
+      navigationStatus('Use the orange + Create Document button at the top right of Sales & Purchase.');
     } else {
       navigationStatus(selectedStep >= 5
         ? 'Use Show item entry or Show Save Draft to locate the form controls directly.'

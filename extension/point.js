@@ -67,6 +67,20 @@ export function inspectPage(guide, command, index) {
   const party = sale ? 'Buyer' : 'Supplier';
   const kind = sale ? 'oc' : 'po';
   const labels = ['ALL MODULES', 'Sales & Purchase', 'Create Document', title, 'Select ' + party, '+ Add item manually', 'Save Draft'];
+  function createDocumentButton() {
+    const label = 'create document';
+    const buttons = [...document.querySelectorAll('button,[role=button]')].filter((button) => {
+      if (!visible(button) || button.closest('[aria-hidden=true],[inert]')) return false;
+      if ([button.getAttribute('aria-label'), button.getAttribute('title'), button.innerText, button.textContent]
+        .some((text) => normalize(text) === label)) return true;
+      return [...button.querySelectorAll('span,div')].some((child) =>
+        !child.children.length && visible(child) && normalize(child.textContent) === label);
+    });
+    const popupButtons = buttons.filter((button) =>
+      ['true', 'menu', 'listbox'].includes(button.getAttribute('aria-haspopup')));
+    const candidates = popupButtons.length ? popupButtons : buttons;
+    return candidates.length === 1 ? candidates[0] : null;
+  }
   // TranZact uses a popup menu for document choices. Prefer its action over
   // identically named labels elsewhere on the page.
   function documentChoice() {
@@ -142,7 +156,7 @@ export function inspectPage(guide, command, index) {
     }
   } else if (path === '/v3/documents/' && text.includes('Please Add/Select ' + party)) {
     current = 4;
-  } else if (path === '/v3/documents/' && (control('Create Document') || query.get('section') === 'transactions')) {
+  } else if (path === '/v3/documents/' && (createDocumentButton() || query.get('section') === 'transactions')) {
     current = documentChoice() ? 3 : 2;
   } else if (path.startsWith('/v3/') && !/^\/v3\/(?:login|logout)(?:\/|$)/.test(path) &&
     !path.split('/').some((part) => /^(create|edit|amend|new)(?:[_-]|$)/i.test(part))) {
@@ -164,7 +178,7 @@ export function inspectPage(guide, command, index) {
   if (command === 'click' && (index !== current || index < 0 || index > 3)) return false;
   const target = command === 'show-item' ? addItem :
     command === 'show-save' ? saveDraft :
-      index === 1 ? salesModuleLink() : index === 3 ? documentChoice() :
+      index === 1 ? salesModuleLink() : index === 2 ? createDocumentButton() : index === 3 ? documentChoice() :
         index === 5 ? itemTarget || addItem : index === 6 ? saveDraft : control(labels[index]);
   if (!target || target.closest('[inert]')) return false;
   if (command === 'click') return clickControl(target);
