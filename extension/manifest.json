@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "PilotGuide for TranZact",
+  "version": "0.3.0",
+  "minimum_chrome_version": "116",
+  "description": "On-screen guidance for TranZact draft workflows.",
+  "permissions": ["sidePanel", "activeTab", "scripting", "storage"],
+  "host_permissions": ["https://app.letstranzact.com/*"],
+  "optional_host_permissions": ["http://127.0.0.1:8787/*"],
+  "action": {"default_title": "PilotGuide", "default_popup": "popup.html"},
+  "side_panel": {"default_path": "panel.html"}
+}

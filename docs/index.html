@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install PilotGuide for TranZact and explore its workflow knowledge.">
+  <title>PilotGuide for TranZact</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><a href="./" class="brand">PilotGuide</a><nav aria-label="Main"><a href="#install">Install</a><a href="#files">Project files</a><a href="#providers">AI and voice</a></nav></header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">TRANZACT ONBOARDING</p>
+      <h1>Find your next step<br>in TranZact.</h1>
+      <p>PilotGuide opens next to TranZact in Chrome. Browse modules or follow the steps to save a Purchase Order or Order Confirmation draft.</p>
+      <div class="actions"><a class="primary" href="https://github.com/almanack007/PilotGuide/archive/refs/heads/main.zip">Download from GitHub</a><a href="https://github.com/almanack007/PilotGuide#readme">Read the README</a></div>
+    </section>
+    <section id="install"><h2>Install the Chrome preview</h2>
+      <ol><li>Download and extract the repository ZIP.</li><li>Open <code>chrome://extensions</code>, turn on Developer mode, and choose <strong>Load unpacked</strong>.</li><li>Select the <strong>extension</strong> folder, which contains <code>manifest.json</code>.</li><li>Open TranZact and select <strong>PilotGuide → Open guide</strong> from the Chrome toolbar.</li></ol>
+      <p>Use the preview with an approved TranZact test company. Managed Chrome profiles may require your administrator to allow the installation.</p>
+    </section>
+    <section id="files"><h2>Project files</h2>
+      <div class="grid">
+        <a class="card" href="https://github.com/almanack007/PilotGuide/tree/main/extension"><strong>Chrome extension</strong><span>Toolbar, panel, on-screen pointer and verified guides.</span></a>
+        <a class="card" href="https://github.com/almanack007/PilotGuide/tree/main/knowledge"><strong>Knowledge repository</strong><span>Workflow steps, expected screens and review rules.</span></a>
+        <a class="card" href="https://github.com/almanack007/PilotGuide/tree/main/server"><strong>Provider service</strong><span>Local Azure OpenAI routing and Deepgram transcription.</span></a>
+        <a class="card" href="https://github.com/almanack007/PilotGuide/tree/main/docs"><strong>Web app source</strong><span>Setup and documentation hub.</span></a>
+      </div>
+    </section>
+    <section id="providers"><h2>Azure OpenAI and Deepgram</h2>
+      <p>Built-in guides run without keys. The optional service uses Azure OpenAI for unmatched questions and Deepgram for user-initiated recordings. Spoken steps use browser voices where available.</p>
+      <p><a href="https://github.com/almanack007/PilotGuide#configure-ai-and-voice">Configure the provider service</a></p>
+    </section>
+  </main>
+  <footer><a href="https://github.com/almanack007/PilotGuide">PilotGuide on GitHub</a></footer>
+</body>
+</html>
